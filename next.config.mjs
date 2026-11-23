@@ -1,1 +1,5 @@
-export default { output: 'standalone', trailingSlash: true, images: { unoptimized: true } };
+export default {
+  output: process.env.VERCEL ? "export" : "standalone",
+  trailingSlash: true,
+  images: { unoptimized: true },
+};
