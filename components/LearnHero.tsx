@@ -71,7 +71,7 @@ export default function LearnHero({
             <a className="secondary-button" href="#/lab">
               {t("Mở Playground", "Open Playground")}
             </a>
-            <a className="secondary-button" href="#/physical/floorplan">
+            <a className="secondary-button" href="#/physical">
               Physical Design
             </a>
           </div>

@@ -10,7 +10,6 @@ import LearnHero from "./LearnHero";
 import ExamplesView, { type Example } from "./ExamplesView";
 import ResourcesView from "./ResourcesView";
 import CreditsView from "./CreditsView";
-import PhysicalWorkspace from "./physical/PhysicalWorkspace";
 import {
   Play,
   Layers,
@@ -44,6 +43,14 @@ const Editor = dynamic(() => import("./Editor"), {
   ssr: false,
   loading: () => <div className="editor-loading">Đang mở trình soạn thảo…</div>,
 });
+
+const PhysicalWorkspace = dynamic(
+  () => import("./physical/PhysicalWorkspace"),
+  {
+    ssr: false,
+    loading: () => <div className="pd-loading">Đang tải Physical Design…</div>,
+  },
+);
 
 type Text = { vi: string; en: string };
 type Exercise = {

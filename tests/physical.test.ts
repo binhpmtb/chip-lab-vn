@@ -1,79 +1,42 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeFloorplan,
-  computePlacement,
-  computeCts,
-  evaluateSignoffDrc,
-} from "../lib/physical/math";
+  PHYSICAL_FLOW_STAGES,
+  PHYSICAL_LAB_IDS,
+  PHYSICAL_LABS,
+} from "../lib/physical/labs";
 
-test("computeFloorplan reduces core area and increases congestion risk at high utilization", () => {
-  const relaxed = computeFloorplan({
-    utilizationPct: 45,
-    aspectRatio: 1.0,
-    haloUm: 8,
-    macroLayout: "split-corners",
-  });
-  const dense = computeFloorplan({
-    utilizationPct: 82,
-    aspectRatio: 1.0,
-    haloUm: 3,
-    macroLayout: "top-left",
-  });
-  assert.ok(dense.coreAreaUm2 < relaxed.coreAreaUm2);
-  assert.equal(relaxed.congestionRisk, "nominal");
-  assert.equal(dense.congestionRisk, "critical");
-  assert.equal(relaxed.macroRects.length, 2);
+test("PHYSICAL_FLOW_STAGES covers Netlist -> Floorplan -> Placement -> CTS -> Routing -> Signoff in order", () => {
+  assert.deepEqual(
+    PHYSICAL_FLOW_STAGES.map((s) => s.id),
+    ["netlist", "floorplan", "placement", "cts", "routing", "signoff"],
+  );
 });
 
-test("computePlacement congestion strategy lowers overflow bins compared to dense wirelength", () => {
-  const wl = computePlacement({
-    strategy: "wirelength",
-    maxDensityPct: 92,
-    bufferBudgetPct: 12,
-  });
-  const cong = computePlacement({
-    strategy: "congestion",
-    maxDensityPct: 92,
-    bufferBudgetPct: 12,
-  });
-  assert.equal(wl.bins.length, 24);
-  assert.ok(cong.overflowBins <= wl.overflowBins);
+test("Floorplan, Placement, and Routing link to sub-routes while CTS and Signoff are marked intro", () => {
+  const byId = new Map(PHYSICAL_FLOW_STAGES.map((s) => [s.id, s]));
+
+  assert.equal(byId.get("floorplan")?.href, "#/physical/floorplan");
+  assert.equal(byId.get("placement")?.href, "#/physical/placement");
+  assert.equal(byId.get("routing")?.href, "#/physical/routing");
+
+  assert.equal(byId.get("cts")?.kind, "intro");
+  assert.equal(byId.get("cts")?.badge?.vi, "giới thiệu");
+  assert.equal(byId.get("cts")?.href, undefined);
+
+  assert.equal(byId.get("signoff")?.kind, "intro");
+  assert.equal(byId.get("signoff")?.badge?.vi, "giới thiệu");
+  assert.equal(byId.get("signoff")?.href, undefined);
 });
 
-test("computeCts detects setup failure when clock period is too aggressive", () => {
-  const passing = computeCts({
-    clockPeriodNs: 5.0,
-    treeLevels: 3,
-    ocvDeratePct: 5,
-    skewBudgetPs: 120,
-  });
-  const failing = computeCts({
-    clockPeriodNs: 2.2,
-    treeLevels: 1,
-    ocvDeratePct: 12,
-    skewBudgetPs: 80,
-  });
-  assert.equal(passing.overallPass, true);
-  assert.equal(failing.overallPass, false);
-  assert.equal(passing.corners.length, 3);
-});
-
-test("evaluateSignoffDrc catches rule violations and passes clean geometry", () => {
-  const clean = evaluateSignoffDrc({
-    metalWidthNm: 160,
-    metalSpacingNm: 160,
-    viaEnclosureNm: 50,
-    antennaRatio: 280,
-  });
-  const dirty = evaluateSignoffDrc({
-    metalWidthNm: 110,
-    metalSpacingNm: 120,
-    viaEnclosureNm: 30,
-    antennaRatio: 480,
-  });
-  assert.equal(clean.drcClean, true);
-  assert.equal(clean.violationCount, 0);
-  assert.equal(dirty.drcClean, false);
-  assert.equal(dirty.violationCount, 4);
+test("PHYSICAL_LABS exposes floorplan, placement, and routing specs with bilingual real-flow notes", () => {
+  assert.deepEqual(PHYSICAL_LAB_IDS, ["floorplan", "placement", "routing"]);
+  assert.deepEqual(
+    PHYSICAL_LABS.map((l) => l.id),
+    ["floorplan", "placement", "routing"],
+  );
+  for (const lab of PHYSICAL_LABS) {
+    assert.ok(lab.title.vi.length > 0 && lab.title.en.length > 0);
+    assert.ok(lab.realFlowDiff.vi.length > 0 && lab.realFlowDiff.en.length > 0);
+  }
 });

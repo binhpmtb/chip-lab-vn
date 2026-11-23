@@ -14,11 +14,11 @@ export type AppRoute =
   | { view: "lab"; sharedCode?: string }
   | { view: "exercises"; exerciseId?: string }
   | { view: "examples" }
-  | { view: "physical"; labId: string }
+  | { view: "physical"; labId?: string }
   | { view: "resources" }
   | { view: "credits" };
 
-export const DEFAULT_PHYSICAL_LAB = "floorplan";
+export const PHYSICAL_ROUTE_IDS = ["floorplan", "placement", "routing"] as const;
 
 export const NAV_ITEMS: ReadonlyArray<{
   id: Exclude<ViewId, "credits">;
@@ -31,7 +31,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { id: "examples", href: "#/examples", label: { vi: "Mạch mẫu", en: "Examples" } },
   {
     id: "physical",
-    href: `#/physical/${DEFAULT_PHYSICAL_LAB}`,
+    href: "#/physical",
     label: { vi: "Physical Design", en: "Physical Design" },
   },
   { id: "resources", href: "#/resources", label: { vi: "Tài nguyên", en: "Resources" } },
@@ -51,13 +51,7 @@ export function encodeShareCode(source: string): string {
 
 export function parseHash(
   rawHash: string,
-  validPhysicalIds: readonly string[] = [
-    "floorplan",
-    "placement",
-    "cts",
-    "signoff",
-  ],
-  defaultPhysicalId = DEFAULT_PHYSICAL_LAB,
+  validPhysicalIds: readonly string[] = PHYSICAL_ROUTE_IDS,
 ): AppRoute {
   const trimmed = rawHash.replace(/^#/, "").trim();
   if (!trimmed || trimmed === "/") {
@@ -102,10 +96,9 @@ export function parseHash(
   }
   if (head === "physical") {
     const candidate = segments[1] ? decodeURIComponent(segments[1]) : "";
-    const labId = validPhysicalIds.includes(candidate)
-      ? candidate
-      : defaultPhysicalId;
-    return { view: "physical", labId };
+    return validPhysicalIds.includes(candidate)
+      ? { view: "physical", labId: candidate }
+      : { view: "physical" };
   }
 
   return { view: "learn" };
@@ -126,7 +119,9 @@ export function routeToHash(route: AppRoute): string {
     case "examples":
       return "#/examples";
     case "physical":
-      return `#/physical/${encodeURIComponent(route.labId || DEFAULT_PHYSICAL_LAB)}`;
+      return route.labId
+        ? `#/physical/${encodeURIComponent(route.labId)}`
+        : "#/physical";
     case "resources":
       return "#/resources";
     case "credits":

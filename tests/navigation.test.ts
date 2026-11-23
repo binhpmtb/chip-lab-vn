@@ -23,22 +23,22 @@ test("parseHash handles root, learn, lab, exercises, examples, resources, and cr
   assert.deepEqual(parseHash("#/credits"), { view: "credits" });
 });
 
-test("parseHash resolves #/physical/<lab-id> and falls back safely for unknown lab IDs", () => {
-  assert.deepEqual(parseHash("#/physical"), {
+test("parseHash resolves #/physical home and sub-routes for floorplan, placement, routing", () => {
+  assert.deepEqual(parseHash("#/physical"), { view: "physical" });
+  assert.deepEqual(parseHash("#/physical/floorplan"), {
     view: "physical",
     labId: "floorplan",
   });
-  assert.deepEqual(parseHash("#/physical/cts"), {
+  assert.deepEqual(parseHash("#/physical/placement"), {
     view: "physical",
-    labId: "cts",
+    labId: "placement",
   });
-  assert.deepEqual(parseHash("#/physical/signoff"), {
+  assert.deepEqual(parseHash("#/physical/routing"), {
     view: "physical",
-    labId: "signoff",
+    labId: "routing",
   });
   assert.deepEqual(parseHash("#/physical/unknown-lab"), {
     view: "physical",
-    labId: "floorplan",
   });
 });
 
@@ -53,6 +53,7 @@ test("parseHash preserves legacy #code= share URLs and round-trips encoded Veril
 
 test("routeToHash formats clean shareable URLs", () => {
   assert.equal(routeToHash({ view: "learn" }), "#/learn");
+  assert.equal(routeToHash({ view: "physical" }), "#/physical");
   assert.equal(
     routeToHash({ view: "physical", labId: "placement" }),
     "#/physical/placement",
