@@ -5,7 +5,7 @@
   "type": "module",
   "license": "GPL-2.0-or-later",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
     "lint": "eslint app components lib tests",
     "typecheck": "tsc --noEmit",

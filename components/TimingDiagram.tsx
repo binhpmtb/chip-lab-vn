@@ -28,7 +28,7 @@ export default function TimingDiagram() {
           <text x="14" y="172">
             q
           </text>
-          <text x="580" y="20">
+          <text x="624" y="20" textAnchor="end">
             t / ns
           </text>
         </g>

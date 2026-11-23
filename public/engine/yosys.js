@@ -5,24 +5,52 @@ var __export = (target, all) => {
 };
 
 // node_modules/@yowasp/runtime/lib/fetch.js
+var YOWASP_CDN_BASES = [
+  "https://cdn.jsdelivr.net/npm/@yowasp/yosys@0.66.1164/gen/",
+  "https://unpkg.com/@yowasp/yosys@0.66.1164/gen/"
+];
+async function fetchCdnFallback(url, options) {
+  const filename = String(url).split("/").pop()?.split("?")[0] || "";
+  let lastResp = null;
+  for (const base of YOWASP_CDN_BASES) {
+    try {
+      const resp = await globalThis.fetch(base + filename, options);
+      if (resp.ok) return resp;
+      lastResp = resp;
+    } catch {}
+  }
+  if (lastResp) return lastResp;
+  throw new Error(`Unable to fetch ${filename || url}`);
+}
 var fetch2;
 if (typeof process === "object" && process.release?.name === "node") {
   fetch2 = async function(url, options) {
     if (url.protocol === "file:") {
       const { readFile } = await import("node:fs/promises");
-      const data = await readFile(url);
-      const isWasm = url.pathname.endsWith(".wasm");
-      const headers = {
-        "content-length": data.length,
-        "content-type": isWasm ? "application/wasm" : "application/octet-stream"
-      };
-      return new Response(data, { headers });
+      try {
+        const data = await readFile(url);
+        const isWasm = url.pathname.endsWith(".wasm");
+        const headers = {
+          "content-length": data.length,
+          "content-type": isWasm ? "application/wasm" : "application/octet-stream"
+        };
+        return new Response(data, { headers });
+      } catch (err) {
+        if (err && err.code === "ENOENT") {
+          return fetchCdnFallback(url, options);
+        }
+        throw err;
+      }
     } else {
       return globalThis.fetch(url, options);
     }
   };
 } else {
-  fetch2 = globalThis.fetch;
+  fetch2 = async function(url, options) {
+    const resp = await globalThis.fetch(url, options);
+    if (resp.ok) return resp;
+    return fetchCdnFallback(url, options);
+  };
 }
 var fetch_default = fetch2;
 
