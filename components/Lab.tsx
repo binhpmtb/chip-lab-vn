@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Markdown from "react-markdown";
 import TimingDiagram from "./TimingDiagram";
 import CodeBlock from "./CodeBlock";
+import LessonAnswer from "./LessonAnswer";
 import AppHeader from "./AppHeader";
 import AppFooter from "./AppFooter";
 import LearnHero from "./LearnHero";
@@ -35,6 +36,16 @@ import {
   type ViewId,
 } from "@/lib/navigation";
 
+import type { PlacementPresetId } from "@/lib/physical/placementLab";
+import physicalExerciseData from "@/content/physical-exercises.json";
+import {
+  PHYSICAL_PROGRESS_EVENT,
+  PHYSICAL_PROGRESS_KEY,
+  readPhysicalProgress,
+} from "@/lib/physical/grade";
+
+const TOTAL_PHYSICAL_ITEMS = physicalExerciseData.length + 2;
+
 function isUnmodifiedLeftClick(e: MouseEvent<HTMLAnchorElement>) {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
@@ -51,6 +62,47 @@ const PhysicalWorkspace = dynamic(
     loading: () => <div className="pd-loading">Đang tải Physical Design…</div>,
   },
 );
+
+const EmbeddedFloorplanLab = dynamic(
+  () => import("./physical/FloorplanLab"),
+  {
+    ssr: false,
+    loading: () => <div className="pd-loading">Đang tải Floorplan Lab…</div>,
+  },
+);
+
+const EmbeddedPlacementLab = dynamic(
+  () => import("./physical/PlacementLab"),
+  {
+    ssr: false,
+    loading: () => <div className="pd-loading">Đang tải Placement Lab…</div>,
+  },
+);
+
+const EmbeddedFlowDiagram = dynamic(() => import("./physical/FlowDiagram"), {
+  ssr: false,
+  loading: () => <div className="pd-loading">Đang tải Flow Diagram…</div>,
+});
+
+const EmbeddedFlowLoopLab = dynamic(() => import("./physical/FlowLoopLab"), {
+  ssr: false,
+  loading: () => <div className="pd-loading">Đang tải Flow Loop Lab…</div>,
+});
+
+const EmbeddedRealRunReportPanel = dynamic(
+  () => import("./physical/RealRunReportPanel"),
+  {
+    ssr: false,
+    loading: () => <div className="pd-loading">Đang tải khung báo cáo…</div>,
+  },
+);
+
+const PLACEMENT_MARKER_PRESET: Record<string, PlacementPresetId> = {
+  "[[lab:placement]]": "standalone",
+  "[[lab:placement:p6]]": "p6-hpwl",
+  "[[lab:placement:p7]]": "p7-compare",
+  "[[lab:placement:p8]]": "p8-congestion",
+};
 
 type Text = { vi: string; en: string };
 type Exercise = {
@@ -106,6 +158,7 @@ export default function Lab() {
   const [selectedExample, setSelectedExample] = useState("");
   const [hint, setHint] = useState(0);
   const [progress, setProgress] = useState<string[]>([]);
+  const [physicalProgress, setPhysicalProgress] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [svg, setSvg] = useState("");
   const workerRef = useRef<Worker | null>(null);
@@ -259,17 +312,32 @@ export default function Lab() {
           ),
         );
       setProgress(readProgress(localStorage.getItem("chiplab-progress")));
+      setPhysicalProgress(
+        readPhysicalProgress(localStorage.getItem(PHYSICAL_PROGRESS_KEY)),
+      );
       const saved = localStorage.getItem("chiplab-design");
       if (saved !== null) setDesign(saved);
       const savedTb = localStorage.getItem("chiplab-tb");
       if (savedTb !== null) setTb(savedTb);
     } catch {}
 
+    const syncPhysical = () => {
+      try {
+        setPhysicalProgress(
+          readPhysicalProgress(localStorage.getItem(PHYSICAL_PROGRESS_KEY)),
+        );
+      } catch {}
+    };
+
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("storage", syncPhysical);
+    window.addEventListener(PHYSICAL_PROGRESS_EVENT, syncPhysical);
     setHydrated(true);
     return () => {
       window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("storage", syncPhysical);
+      window.removeEventListener(PHYSICAL_PROGRESS_EVENT, syncPhysical);
       workerRef.current?.terminate();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
@@ -566,6 +634,19 @@ export default function Lab() {
                       </a>
                     ))}
                   </nav>
+                  <div
+                    className="sidebar-physical-progress"
+                    data-testid="sidebar-physical-progress"
+                  >
+                    <a href="#/physical">
+                      <span>Physical: {physicalProgress.length}/{TOTAL_PHYSICAL_ITEMS}</span>
+                      <progress
+                        aria-label={t("Tiến độ Physical Design", "Physical Design progress")}
+                        max={TOTAL_PHYSICAL_ITEMS}
+                        value={Math.min(physicalProgress.length, TOTAL_PHYSICAL_ITEMS)}
+                      />
+                    </a>
+                  </div>
                 </details>
                 <section className="lesson-panel panel">
                   {view === "exercises" ? (
@@ -639,9 +720,124 @@ export default function Lab() {
                       </select>
                       <article className="lesson-content">
                         <h2>{lesson.title[lang]}</h2>
-                        <Markdown components={{ pre: CodeBlock }}>
-                          {lesson.body[lang]}
-                        </Markdown>
+                        {lesson.body[lang]
+                          .split(
+                            /(\[\[lab:(?:floorplan|flow-diagram|flow-loop|real-report|placement(?::[a-z0-9-]+)?)\]\])/g,
+                          )
+                          .map((part, partIdx) => {
+                            if (part === "[[lab:flow-diagram]]") {
+                              return (
+                                <div
+                                  key={`${lesson.id}-fd-${partIdx}`}
+                                  className="pd-embedded-lab"
+                                  data-testid="embedded-flow-diagram"
+                                >
+                                  <div className="pd-embedded-bar">
+                                    <span>
+                                      {t(
+                                        "Sơ đồ Physical Flow tương tác",
+                                        "Interactive Physical Flow Diagram",
+                                      )}
+                                    </span>
+                                    <a href="#/physical">
+                                      {t("Mở trang Physical", "Open Physical hub")}
+                                    </a>
+                                  </div>
+                                  <EmbeddedFlowDiagram
+                                    lang={lang}
+                                    completedIds={physicalProgress}
+                                  />
+                                </div>
+                              );
+                            }
+                            if (part === "[[lab:flow-loop]]") {
+                              return (
+                                <div
+                                  key={`${lesson.id}-fl-${partIdx}`}
+                                  className="pd-embedded-lab"
+                                  data-testid="embedded-flow-loop"
+                                >
+                                  <EmbeddedFlowLoopLab lang={lang} />
+                                </div>
+                              );
+                            }
+                            if (part === "[[lab:real-report]]") {
+                              return (
+                                <div
+                                  key={`${lesson.id}-rr-${partIdx}`}
+                                  className="pd-embedded-lab"
+                                  data-testid="embedded-real-report"
+                                >
+                                  <EmbeddedRealRunReportPanel lang={lang} />
+                                </div>
+                              );
+                            }
+                            if (part === "[[lab:floorplan]]") {
+                              return (
+                                <div
+                                  key={`${lesson.id}-fp-${partIdx}`}
+                                  className="pd-embedded-lab"
+                                  data-testid="embedded-floorplan-lab"
+                                >
+                                  <div className="pd-embedded-bar">
+                                    <span>
+                                      {t(
+                                        "Floorplan Lab nhúng trực tiếp",
+                                        "Embedded Floorplan Lab",
+                                      )}
+                                    </span>
+                                    <a href="#/physical/floorplan">
+                                      {t("Mở trang riêng", "Open full view")}
+                                    </a>
+                                  </div>
+                                  <EmbeddedFloorplanLab lang={lang} />
+                                </div>
+                              );
+                            }
+                            if (part in PLACEMENT_MARKER_PRESET) {
+                              const presetId = PLACEMENT_MARKER_PRESET[part];
+                              return (
+                                <div
+                                  key={`${lesson.id}-pl-${presetId}-${partIdx}`}
+                                  className="pd-embedded-lab"
+                                  data-testid="embedded-placement-lab"
+                                  data-preset={presetId}
+                                >
+                                  <div className="pd-embedded-bar">
+                                    <span>
+                                      {t(
+                                        "Placement Lab nhúng trực tiếp",
+                                        "Embedded Placement Lab",
+                                      )}
+                                    </span>
+                                    <a href="#/physical/placement">
+                                      {t("Mở trang riêng", "Open full view")}
+                                    </a>
+                                  </div>
+                                  <EmbeddedPlacementLab
+                                    key={`${lesson.id}-${presetId}`}
+                                    lang={lang}
+                                    initialPreset={presetId}
+                                  />
+                                </div>
+                              );
+                            }
+                            if (part.trim().length === 0) return null;
+                            return (
+                              <div key={`${lesson.id}-part-${partIdx}`}>
+                                <Markdown
+                                  components={{
+                                    pre: CodeBlock,
+                                    blockquote: ({ children }) => (
+                                      <LessonAnswer lang={lang}>{children}</LessonAnswer>
+                                    ),
+                                  }}
+                                >
+                                  {part}
+                                </Markdown>
+                              </div>
+                            );
+                          })}
                         {lessonIndex === 0 && (
                           <table>
                             <caption>

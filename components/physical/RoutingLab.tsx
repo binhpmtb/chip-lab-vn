@@ -18,7 +18,7 @@ import {
   PHYSICAL_PROGRESS_KEY,
   gradeRouting,
   readPhysicalProgress,
-  serializePhysicalProgress,
+  savePhysicalProgress,
 } from "@/lib/physical/grade";
 import { mulberry32 } from "@/lib/physical/rng";
 import {
@@ -719,11 +719,7 @@ export default function RoutingLab({ lang }: { lang: Lang }) {
     setCompletedChallenges((prev) => {
       if (prev.includes("routing")) return prev;
       const next = [...prev, "routing"];
-      try {
-        localStorage.setItem(PHYSICAL_PROGRESS_KEY, serializePhysicalProgress(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      savePhysicalProgress(next);
       return next;
     });
   }, [hydrated, grade.passed]);
@@ -823,33 +819,35 @@ export default function RoutingLab({ lang }: { lang: Lang }) {
 
           {mode === "auto" ? (
             <>
-              <div className="pd-control">
-                <label htmlFor="pd-rt-algo">
-                  {t("Thuật toán tìm đường", "Routing algorithm")}
-                </label>
-                <select
-                  id="pd-rt-algo"
-                  value={algorithm}
-                  onChange={(e) => setAlgorithm(e.target.value as "astar" | "bfs")}
-                >
-                  <option value="astar">A* (A-star)</option>
-                  <option value="bfs">Lee BFS</option>
-                </select>
-              </div>
+              <div className="pd-rt-two-col">
+                <div className="pd-control">
+                  <label htmlFor="pd-rt-algo">
+                    {t("Thuật toán", "Algorithm")}
+                  </label>
+                  <select
+                    id="pd-rt-algo"
+                    value={algorithm}
+                    onChange={(e) => setAlgorithm(e.target.value as "astar" | "bfs")}
+                  >
+                    <option value="astar">A* (A-star)</option>
+                    <option value="bfs">Lee BFS</option>
+                  </select>
+                </div>
 
-              <div className="pd-control">
-                <label htmlFor="pd-rt-order">{t("Thứ tự net", "Net order")}</label>
-                <select
-                  id="pd-rt-order"
-                  value={order}
-                  onChange={(e) => setOrder(e.target.value as NetOrderStrategy)}
-                >
-                  <option value="input">{t("Theo danh sách", "Input order")}</option>
-                  <option value="short-first">{t("Net ngắn trước", "Shortest net first")}</option>
-                  <option value="long-first">{t("Net dài trước", "Longest net first")}</option>
-                  <option value="fanout-first">{t("Nhiều chân trước", "Highest fanout first")}</option>
-                  <option value="seed">{t("Ngẫu nhiên theo seed", "Seeded random order")}</option>
-                </select>
+                <div className="pd-control">
+                  <label htmlFor="pd-rt-order">{t("Thứ tự net", "Net order")}</label>
+                  <select
+                    id="pd-rt-order"
+                    value={order}
+                    onChange={(e) => setOrder(e.target.value as NetOrderStrategy)}
+                  >
+                    <option value="input">{t("Danh sách", "Input")}</option>
+                    <option value="short-first">{t("Ngắn trước", "Shortest")}</option>
+                    <option value="long-first">{t("Dài trước", "Longest")}</option>
+                    <option value="fanout-first">{t("Nhiều pin", "Fanout")}</option>
+                    <option value="seed">{t("Seed", "Seeded")}</option>
+                  </select>
+                </div>
               </div>
 
               {order === "seed" && (

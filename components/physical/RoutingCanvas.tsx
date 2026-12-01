@@ -168,6 +168,14 @@ export default function RoutingCanvas({
     }
   };
 
+  // Track cell coordinates occupied by terminal pins so obstacle labels never collide with pins
+  const pinCellSet = new Set<string>();
+  for (const net of nets) {
+    for (const pin of net.pins) {
+      pinCellSet.add(`${Math.floor(pin.x)},${Math.floor(pin.y)}`);
+    }
+  }
+
   // Precompute blocked cells for visible layers
   const blockedCells: Array<{ x: number; y: number; layers: number[] }> = [];
   for (let y = 0; y < grid.height; y++) {
@@ -289,7 +297,7 @@ export default function RoutingCanvas({
                 />
                 <text
                   x={x + 4}
-                  y={y + 13}
+                  y={y + 12}
                   className={isOverflow ? "pd-rt-gcell-label is-overflow" : "pd-rt-gcell-label"}
                 >
                   {gc.demand}/{gc.capacity}
@@ -300,30 +308,37 @@ export default function RoutingCanvas({
           })}
 
         {/* Obstacles */}
-        {blockedCells.map((obs) => (
-          <g key={`obs-${obs.x}-${obs.y}`}>
-            <rect
-              x={cellLeft(obs.x) + 1}
-              y={cellTop(obs.y) + 1}
-              width={Math.max(2, cellSize - 2)}
-              height={Math.max(2, cellSize - 2)}
-              fill="url(#pd-rt-obs-hatch)"
-              stroke="#334155"
-              strokeWidth={1.2}
-            />
-            {cellSize >= 28 && (
-              <text
-                x={cx(obs.x)}
-                y={cy(obs.y) + 4}
-                className="pd-rt-obs-text"
-              >
-                {obs.layers.length === grid.layers
-                  ? "BLK"
-                  : obs.layers.map((l) => `M${l}`).join(",")}
-              </text>
-            )}
-          </g>
-        ))}
+        {blockedCells.map((obs) => {
+          const hasPinHere = pinCellSet.has(`${obs.x},${obs.y}`);
+          const obsText =
+            obs.layers.length === grid.layers
+              ? "BLK"
+              : obs.layers.length >= 3
+                ? `-M${[1, 2, 3, 4].filter((l) => !obs.layers.includes(l)).join("")}`
+                : obs.layers.map((l) => `M${l}`).join(",");
+          return (
+            <g key={`obs-${obs.x}-${obs.y}`}>
+              <rect
+                x={cellLeft(obs.x) + 1}
+                y={cellTop(obs.y) + 1}
+                width={Math.max(2, cellSize - 2)}
+                height={Math.max(2, cellSize - 2)}
+                fill="url(#pd-rt-obs-hatch)"
+                stroke="#334155"
+                strokeWidth={1.2}
+              />
+              {cellSize >= 28 && !hasPinHere && (
+                <text
+                  x={cx(obs.x)}
+                  y={cy(obs.y) + 4}
+                  className="pd-rt-obs-text"
+                >
+                  {obsText}
+                </text>
+              )}
+            </g>
+          );
+        })}
 
         {/* Fine cell gridlines */}
         {Array.from({ length: grid.width + 1 }, (_, i) => {
@@ -444,6 +459,12 @@ export default function RoutingCanvas({
             const x = cx(pin.x);
             const y = cy(pin.y);
             const r = Math.min(10, Math.max(6, cellSize * 0.24));
+            const gcellSize = overflowMap.gcellSize || 2;
+            const nearGCellTop =
+              showOverflow && Math.floor(pin.y) % gcellSize === gcellSize - 1;
+            const placeLabelBelow =
+              Math.floor(pin.y) >= grid.height - 1 || nearGCellTop;
+            const labelY = placeLabelBelow ? y + r + 11 : y - r - 4;
             return (
               <g key={`pin-${net.id}-${pinIdx}`}>
                 <circle
@@ -456,7 +477,7 @@ export default function RoutingCanvas({
                 />
                 <text
                   x={x}
-                  y={y - r - 3}
+                  y={labelY}
                   className={isManualActive ? "pd-rt-pin-label is-active" : "pd-rt-pin-label"}
                 >
                   {net.name ?? net.id}

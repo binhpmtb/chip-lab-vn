@@ -1,21 +1,150 @@
 "use client";
 
-import { ArrowRight, Info } from "lucide-react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Download,
+  Info,
+  Upload,
+} from "lucide-react";
 import type { Lang } from "@/lib/navigation";
 import { PHYSICAL_FLOW_STAGES } from "@/lib/physical/labs";
+import {
+  exportPhysicalProgressJson,
+  importPhysicalProgressJson,
+  PHYSICAL_PROGRESS_EVENT,
+  PHYSICAL_PROGRESS_KEY,
+  readPhysicalProgress,
+  savePhysicalProgress,
+} from "@/lib/physical/grade";
+import curriculum from "@/content/curriculum.json";
+import FlowDiagram from "./FlowDiagram";
+import FlowLoopLab from "./FlowLoopLab";
+import PhysicalExercisesPanel, {
+  PHYSICAL_EXERCISES,
+} from "./PhysicalExercisesPanel";
 
-const NODE_WIDTH = 132;
-const NODE_HEIGHT = 128;
-const NODE_GAP = 36;
-const START_X = 12;
-const NODE_Y = 44;
+const TOTAL_PROGRESS_ITEMS = PHYSICAL_EXERCISES.length + 2; // 10 exercises + floorplan + routing challenges
 
 export default function PhysicalHome({ lang }: { lang: Lang }) {
   const t = (vi: string, en: string) => (lang === "vi" ? vi : en);
-  const svgWidth =
-    START_X * 2 +
-    PHYSICAL_FLOW_STAGES.length * NODE_WIDTH +
-    (PHYSICAL_FLOW_STAGES.length - 1) * NODE_GAP;
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [storageError, setStorageError] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importStatus, setImportStatus] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const syncProgress = useCallback(() => {
+    try {
+      const raw = window.localStorage.getItem(PHYSICAL_PROGRESS_KEY);
+      setCompletedIds(readPhysicalProgress(raw));
+    } catch {
+      setStorageError(
+        lang === "vi"
+          ? "Không đọc được localStorage cho tiến độ Physical."
+          : "Unable to read Physical progress from localStorage.",
+      );
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    syncProgress();
+    const handleSync = () => syncProgress();
+    window.addEventListener("storage", handleSync);
+    window.addEventListener(PHYSICAL_PROGRESS_EVENT, handleSync);
+    return () => {
+      window.removeEventListener("storage", handleSync);
+      window.removeEventListener(PHYSICAL_PROGRESS_EVENT, handleSync);
+    };
+  }, [syncProgress]);
+
+  const handleMarkCompleted = (id: string) => {
+    const next = Array.from(new Set([...completedIds, id]));
+    setCompletedIds(next);
+    const saved = savePhysicalProgress(next, undefined, lang);
+    if (!saved.ok) {
+      setStorageError(saved.error ?? "");
+    } else {
+      setStorageError("");
+    }
+  };
+
+  const handleExportJson = () => {
+    const json = exportPhysicalProgressJson(completedIds);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "chiplab-physical-progress.json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setImportStatus({
+      ok: true,
+      message: t(
+        "Đã xuất tệp chiplab-physical-progress.json.",
+        "Exported chiplab-physical-progress.json.",
+      ),
+    });
+  };
+
+  const applyImportedJson = (rawText: string) => {
+    const parsed = importPhysicalProgressJson(rawText, lang);
+    if (!parsed.ok || !parsed.completed) {
+      setImportStatus({
+        ok: false,
+        message: parsed.error ?? t("JSON không hợp lệ.", "Invalid JSON."),
+      });
+      return;
+    }
+    const merged = Array.from(new Set([...completedIds, ...parsed.completed]));
+    setCompletedIds(merged);
+    const saved = savePhysicalProgress(merged, undefined, lang);
+    if (!saved.ok) {
+      setStorageError(saved.error ?? "");
+    } else {
+      setStorageError("");
+    }
+    setImportText("");
+    setImportOpen(false);
+    setImportStatus({
+      ok: true,
+      message: t(
+        `Đã nhập ${parsed.completed.length} mục tiến độ Physical.`,
+        `Imported ${parsed.completed.length} Physical progress item(s).`,
+      ),
+    });
+  };
+
+  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      applyImportedJson(content);
+    } catch {
+      setImportStatus({
+        ok: false,
+        message: t("Không đọc được tệp JSON đã chọn.", "Unable to read the selected JSON file."),
+      });
+    }
+    e.target.value = "";
+  };
+
+  const physicalLessons = curriculum.lessons.filter(
+    (l) => l.module === "physical",
+  );
+  const doneCount = completedIds.length;
+  const pct = Math.min(
+    100,
+    Math.round((doneCount / Math.max(1, TOTAL_PROGRESS_ITEMS)) * 100),
+  );
 
   return (
     <div className="pd-home">
@@ -47,118 +176,124 @@ export default function PhysicalHome({ lang }: { lang: Lang }) {
         </p>
       </div>
 
+      {/* Physical Progress Bar + Safe JSON Export / Import */}
+      <section
+        className="pd-progress-card"
+        aria-label={t("Tiến độ Physical Design", "Physical Design progress")}
+        data-testid="physical-progress-card"
+      >
+        <div className="pd-progress-top">
+          <div className="pd-progress-meta">
+            <strong>
+              {t("Tiến độ Physical Design:", "Physical Design Progress:")}{" "}
+              <span data-testid="physical-progress-count">
+                {doneCount}/{TOTAL_PROGRESS_ITEMS}
+              </span>{" "}
+              ({pct}%)
+            </strong>
+            <progress
+              aria-label={t(
+                "Tiến độ thực hành Physical Design",
+                "Physical Design practice progress",
+              )}
+              max={TOTAL_PROGRESS_ITEMS}
+              value={Math.min(doneCount, TOTAL_PROGRESS_ITEMS)}
+            />
+          </div>
+
+          <div className="pd-progress-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              data-testid="export-physical-progress"
+              onClick={handleExportJson}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>{t("Xuất JSON tiến độ", "Export JSON")}</span>
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              data-testid="toggle-import-physical-progress"
+              onClick={() => setImportOpen((v) => !v)}
+            >
+              <Upload size={14} aria-hidden="true" />
+              <span>{t("Nhập JSON tiến độ", "Import JSON")}</span>
+            </button>
+          </div>
+        </div>
+
+        {storageError && (
+          <p className="pd-storage-error" role="alert">
+            <AlertCircle size={15} aria-hidden="true" />
+            <span>{storageError}</span>
+          </p>
+        )}
+
+        {importStatus && (
+          <p
+            className={
+              importStatus.ok ? "pd-inline-note" : "pd-storage-error"
+            }
+            role={importStatus.ok ? "status" : "alert"}
+          >
+            {importStatus.message}
+          </p>
+        )}
+
+        {importOpen && (
+          <div className="pd-import-box" data-testid="physical-import-box">
+            <label className="pd-mini-field">
+              <span>
+                {t(
+                  "Chọn tệp .json hoặc dán nội dung JSON tiến độ:",
+                  "Choose a .json file or paste progress JSON:",
+                )}
+              </span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={handleFileUpload}
+              />
+            </label>
+            <textarea
+              rows={3}
+              value={importText}
+              data-testid="physical-import-textarea"
+              placeholder='{"completed": ["floorplan", "ex-sizing"]}'
+              onChange={(e) => setImportText(e.target.value)}
+            />
+            <div className="pd-rt-inline-actions">
+              <button
+                type="button"
+                className="primary-button"
+                data-testid="apply-physical-import"
+                onClick={() => applyImportedJson(importText)}
+              >
+                {t("Áp dụng tiến độ JSON", "Apply JSON progress")}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Interactive 6-Stage Flow Diagram */}
       <section
         className="pd-flow-section"
         aria-label={t("Sơ đồ quy trình Physical Design", "Physical Design flow diagram")}
       >
-        <div className="pd-flow-scroll">
-          <svg
-            className="pd-flow-svg"
-            viewBox={`0 0 ${svgWidth} 216`}
-            role="img"
-            aria-label={t(
-              "Sơ đồ 6 bước: Netlist đến Floorplan, Placement, CTS, Routing, Signoff",
-              "6-stage flow: Netlist to Floorplan, Placement, CTS, Routing, Signoff",
-            )}
-          >
-            <defs>
-              <marker
-                id="pd-flow-arrow"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 8 5 L 0 9 z" fill="#1b5073" />
-              </marker>
-            </defs>
-
-            {PHYSICAL_FLOW_STAGES.map((stage, idx) => {
-              const x = START_X + idx * (NODE_WIDTH + NODE_GAP);
-              const centerX = x + NODE_WIDTH / 2;
-              const centerY = NODE_Y + NODE_HEIGHT / 2;
-              const isLab = stage.kind === "lab" && Boolean(stage.href);
-              const isIntro = stage.kind === "intro";
-
-              const cardContent = (
-                <g
-                  className={
-                    isLab
-                      ? "pd-svg-node is-lab"
-                      : isIntro
-                        ? "pd-svg-node is-intro"
-                        : "pd-svg-node is-input"
-                  }
-                >
-                  <rect
-                    x={x}
-                    y={NODE_Y}
-                    width={NODE_WIDTH}
-                    height={NODE_HEIGHT}
-                    rx="0"
-                  />
-                  <text x={centerX} y={NODE_Y + 34} className="pd-svg-step">
-                    {String(idx + 1).padStart(2, "0")}
-                  </text>
-                  <text x={centerX} y={NODE_Y + 68} className="pd-svg-title">
-                    {stage.label[lang]}
-                  </text>
-                  {isLab && (
-                    <text x={centerX} y={NODE_Y + 102} className="pd-svg-action">
-                      {t("Mở lab →", "Open lab →")}
-                    </text>
-                  )}
-                  {stage.badge && (
-                    <text x={centerX} y={NODE_Y + 102} className="pd-svg-muted-tag">
-                      {stage.badge[lang]}
-                    </text>
-                  )}
-                  {stage.kind === "input" && (
-                    <text x={centerX} y={NODE_Y + 102} className="pd-svg-muted-tag">
-                      RTL / Yosys
-                    </text>
-                  )}
-                </g>
-              );
-
-              return (
-                <g key={stage.id}>
-                  {idx < PHYSICAL_FLOW_STAGES.length - 1 && (
-                    <line
-                      x1={x + NODE_WIDTH + 4}
-                      y1={centerY}
-                      x2={x + NODE_WIDTH + NODE_GAP - 6}
-                      y2={centerY}
-                      className="pd-svg-connector"
-                      markerEnd="url(#pd-flow-arrow)"
-                    />
-                  )}
-                  {isLab && stage.href ? (
-                    <a
-                      href={stage.href}
-                      aria-label={`${stage.label[lang]} — ${t("Mở bài thực hành", "Open lab")}`}
-                    >
-                      {cardContent}
-                    </a>
-                  ) : (
-                    cardContent
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+        <FlowDiagram lang={lang} completedIds={completedIds} />
       </section>
 
+      {/* Labs Overview */}
       <section
         className="pd-stage-grid"
-        aria-label={t("Chi tiết từng bước", "Stage details")}
+        aria-label={t("Các phòng Lab tương tác", "Interactive Labs")}
       >
         {PHYSICAL_FLOW_STAGES.map((stage, idx) => {
           const isLab = stage.kind === "lab" && Boolean(stage.href);
           const isIntro = stage.kind === "intro";
+          const stageDone = completedIds.includes(stage.id);
           return (
             <article
               key={stage.id}
@@ -178,6 +313,9 @@ export default function PhysicalHome({ lang }: { lang: Lang }) {
                 {stage.badge && (
                   <span className="pd-intro-note">{stage.badge[lang]}</span>
                 )}
+                {stageDone && (
+                  <span className="pd-intro-note">✓ {t("Đạt", "Done")}</span>
+                )}
               </div>
               <p>{stage.note[lang]}</p>
               {isLab && stage.href && (
@@ -190,6 +328,52 @@ export default function PhysicalHome({ lang }: { lang: Lang }) {
           );
         })}
       </section>
+
+      {/* Wirelength -> Timing Feedback Loop Interactive Demo */}
+      <FlowLoopLab lang={lang} />
+
+      {/* Curriculum Links for Physical Module (P1..P12 + existing) */}
+      <section
+        className="pd-lessons-directory"
+        aria-label={t("Chuỗi bài học Physical Design", "Physical Design lessons")}
+        data-testid="physical-lessons-directory"
+      >
+        <div className="pd-ex-head">
+          <span className="section-index">§2 · PHYSICAL CURRICULUM</span>
+          <h2>
+            {t(
+              "Toàn bộ bài học từ RTL đến GDSII",
+              "Complete RTL-to-GDSII Curriculum",
+            )}{" "}
+            ({physicalLessons.length})
+          </h2>
+        </div>
+        <div className="pd-lessons-grid">
+          {physicalLessons.map((lesson, idx) => (
+            <a
+              key={lesson.id}
+              href={`#/learn/${lesson.id}`}
+              className="pd-lesson-tile"
+            >
+              <span className="pd-lesson-tile-meta">
+                <BookOpen size={13} aria-hidden="true" />
+                <span>
+                  {String(idx + 1).padStart(2, "0")} · {lesson.id}
+                </span>
+              </span>
+              <strong>{lesson.title[lang]}</strong>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Self-grading Exercises Panel */}
+      <PhysicalExercisesPanel
+        lang={lang}
+        completedIds={completedIds}
+        onMarkCompleted={handleMarkCompleted}
+      />
     </div>
   );
 }
+

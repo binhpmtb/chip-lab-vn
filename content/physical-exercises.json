@@ -1,0 +1,261 @@
+[
+  {
+    "id": "ex-sizing",
+    "order": 1,
+    "stage": "floorplan",
+    "type": "sizing",
+    "title": {
+      "vi": "1. Tính Utilization & Kích thước Die/Core",
+      "en": "1. Compute Utilization & Die/Core Size"
+    },
+    "prompt": {
+      "vi": "Cho tổng diện tích standard cell = 1800 đơn vị², lề I/O (margin) = 6 ở mỗi cạnh. Chọn kích thước Core (W × H) và Die (W_die × H_die) sao cho tỷ lệ sử dụng thực tế nằm trong 60%–70%, tỷ số khung hình gần vuông (0.75 ≤ W/H ≤ 1.35), và Die bao ngoài đủ lề hai phía.",
+      "en": "Given total cell area = 1800 sq units and I/O margin = 6 per side, choose Core (W × H) and Die (W_die × H_die) dimensions so achieved utilization is 60%–70%, core aspect ratio stays near square (0.75 ≤ W/H ≤ 1.35), and Die leaves at least full margin on all sides."
+    },
+    "hint": {
+      "vi": "Core_area = Cell_area / Utilization. Với 65%, Core_area ≈ 2769 (ví dụ Core 54×52 = 2808 → Util ≈ 64.1%, Die ≥ Core + 2×6).",
+      "en": "Core_area = Cell_area / Utilization. At 65%, Core_area ≈ 2769 (for example Core 54×52 = 2808 → Util ≈ 64.1%, Die ≥ Core + 2×6)."
+    },
+    "params": {
+      "totalCellArea": 1800,
+      "margin": 6,
+      "minUtil": 0.6,
+      "maxUtil": 0.7,
+      "minAspect": 0.75,
+      "maxAspect": 1.35
+    }
+  },
+  {
+    "id": "ex-macro",
+    "order": 2,
+    "stage": "floorplan",
+    "type": "macro",
+    "title": {
+      "vi": "2. Đặt Macro & Halo hợp lệ trong Core",
+      "en": "2. Place Macros & Halos Legally inside Core"
+    },
+    "prompt": {
+      "vi": "Ba khối macro M0, M1, M2 hiện đang chồng halo hoặc tràn khỏi vùng Core (64×48). Hãy điều chỉnh tọa độ (x, y) hoặc xoay 90° sao cho mọi macro lẫn vòng halo đều nằm gọn trong Core và không va chạm nhau.",
+      "en": "Three macros M0, M1, and M2 currently overlap halos or extend outside the 64×48 Core. Adjust their (x, y) coordinates or rotate 90° until all macros and keepout halos sit cleanly inside the Core without collisions."
+    },
+    "hint": {
+      "vi": "Chừa khoảng hở ≥ halo tổng của hai macro kề nhau, và giữ tâm/cạnh macro cách biên Core ít nhất bằng kích thước halo.",
+      "en": "Leave clearance at least equal to the sum of adjacent halos, and keep each macro edge at least its own halo distance inside the Core boundary."
+    },
+    "params": {
+      "core": { "x": 6, "y": 6, "width": 64, "height": 48 },
+      "initialMacros": [
+        { "id": "M0", "name": "SRAM_A", "x": 8, "y": 8, "width": 20, "height": 14, "halo": 3, "orientation": "N" },
+        { "id": "M1", "name": "SRAM_B", "x": 20, "y": 14, "width": 18, "height": 12, "halo": 3, "orientation": "N" },
+        { "id": "M2", "name": "PLL", "x": 58, "y": 40, "width": 14, "height": 10, "halo": 2, "orientation": "N" }
+      ]
+    }
+  },
+  {
+    "id": "ex-floorplan-util",
+    "order": 3,
+    "stage": "floorplan",
+    "type": "floorplan-challenge",
+    "title": {
+      "vi": "3. Thử thách Floorplan: 60–70% & Sạch Macro",
+      "en": "3. Floorplan Challenge: 60–70% Util & Clean Macros"
+    },
+    "prompt": {
+      "vi": "Điều chỉnh thanh Utilization để mật độ thực tế đạt 60%–70%, đồng thời đặt 2 macro M0, M1 vào vùng Core vừa sinh ra mà không có bất kỳ lỗi halo hay tràn biên nào.",
+      "en": "Tune the Target Utilization slider so achieved density lands in 60%–70%, while placing both macros M0 and M1 inside the generated Core with zero halo or boundary violations."
+    },
+    "hint": {
+      "vi": "Chọn Utilization khoảng 0.64–0.66 để đạt dải 60–70% sau làm tròn lưới hàng, rồi đặt hai macro đối diện góc Core.",
+      "en": "Set Utilization around 0.64–0.66 so row snapping stays within 60%–70%, then place the two macros near opposite corners."
+    },
+    "params": {
+      "totalCellArea": 1920,
+      "aspectRatio": 1.2,
+      "margin": 6,
+      "siteW": 1,
+      "rowH": 4,
+      "initialUtilization": 0.82,
+      "initialMacros": [
+        { "id": "M0", "name": "CACHE", "x": 8, "y": 8, "width": 16, "height": 12, "halo": 2, "orientation": "N" },
+        { "id": "M1", "name": "ROM", "x": 14, "y": 10, "width": 14, "height": 10, "halo": 2, "orientation": "N" }
+      ]
+    }
+  },
+  {
+    "id": "ex-hpwl-layout",
+    "order": 4,
+    "stage": "placement",
+    "type": "hpwl-layout",
+    "title": {
+      "vi": "4. Đặt 3 Cell để Overlap = 0 và HPWL ≤ 9.0",
+      "en": "4. Place 3 Cells for Overlap = 0 & HPWL ≤ 9.0"
+    },
+    "prompt": {
+      "vi": "Cho 3 cell kích thước 2×1 nối nối tiếp theo net n0 (c0.Y→c1.A) và n1 (c1.Y→c2.A) trong Core 10×6. Hãy đặt tọa độ (x, y) cho c0, c1, c2 sao cho không chồng lấn (Overlap = 0) và tổng HPWL ≤ 9.0.",
+      "en": "Three 2×1 cells form a chain n0 (c0.Y→c1.A) and n1 (c1.Y→c2.A) inside a 10×6 Core. Position c0, c1, and c2 with zero overlap (Overlap = 0) and total HPWL ≤ 9.0."
+    },
+    "hint": {
+      "vi": "Xếp ba cell nối đuôi hoặc kề hàng với nhau quanh trung tâm Core để bao pin các net thật gọn.",
+      "en": "Arrange the three cells side by side or in adjacent rows so the bounding boxes stay compact without touching."
+    },
+    "params": {
+      "core": { "x": 0, "y": 0, "width": 10, "height": 6 },
+      "maxHpwl": 9.0,
+      "initialPositions": {
+        "c0": { "x": 0, "y": 0 },
+        "c1": { "x": 8, "y": 5 },
+        "c2": { "x": 0, "y": 5 }
+      }
+    }
+  },
+  {
+    "id": "ex-placement-vs-random",
+    "order": 5,
+    "stage": "placement",
+    "type": "placement-hpwl",
+    "title": {
+      "vi": "5. Giảm HPWL ≥ 30% so với PlaceRandom",
+      "en": "5. Cut HPWL ≥ 30% vs PlaceRandom"
+    },
+    "prompt": {
+      "vi": "Trên mạch lưới 24 cell (seed thiết kế = 42, baseline ngẫu nhiên seed = 7), hãy chọn thuật toán và tinh chỉnh tham số để HPWL cuối giảm ít nhất 30% so với PlaceRandom, giữ mọi cell trong vùng Core.",
+      "en": "On the fixed 24-cell grid netlist (design seed = 42, random baseline seed = 7), choose an algorithm and tune parameters so final HPWL drops by at least 30% vs PlaceRandom with all cells inside the Core."
+    },
+    "hint": {
+      "vi": "Force-Directed (35+ vòng) hoặc Simulated Annealing (T0 ≥ 100, cooling ≥ 0.93, ≥ 120 vòng) thường giảm ~42–48% HPWL so với đặt ngẫu nhiên.",
+      "en": "Force-Directed (35+ rounds) or Simulated Annealing (T0 ≥ 100, cooling ≥ 0.93, ≥ 120 rounds) typically cuts HPWL by ~42–48% over random placement."
+    },
+    "params": {
+      "designSeed": 42,
+      "rows": 4,
+      "cols": 6,
+      "placementSeed": 7,
+      "utilization": 0.65,
+      "margin": 8,
+      "siteW": 1,
+      "rowH": 4,
+      "minReductionPct": 30
+    }
+  },
+  {
+    "id": "ex-legalize",
+    "order": 6,
+    "stage": "placement",
+    "type": "legalize",
+    "title": {
+      "vi": "6. Legalization: Đưa Overlap về 0 lên hàng/site",
+      "en": "6. Legalize Cells to Rows/Sites with 0 Overlap"
+    },
+    "prompt": {
+      "vi": "Bố cục sau Global Placement (Force-Directed) đang bị chồng cell và lệch khỏi lưới hàng rowH = 4, siteW = 1. Hãy chạy bước Legalize (hoặc nới Utilization nếu cần) để Overlap = 0 và mọi cell nằm chuẩn trên hàng và cột site.",
+      "en": "Global Placement (Force-Directed) leaves cells overlapping and off-row (rowH = 4, siteW = 1). Run Legalize (and widen utilization room if tight) until Overlap = 0 and all cells align cleanly to rows and integer sites."
+    },
+    "hint": {
+      "vi": "Legalize dùng chiến lược Tetris/greedy giữ nguyên thứ tự x trong hàng, giúp Overlap về đúng 0.",
+      "en": "Legalize snaps cells onto valid rows/sites in ascending x-order to eliminate all overlaps."
+    },
+    "params": {
+      "designSeed": 42,
+      "rows": 4,
+      "cols": 6,
+      "placementSeed": 7,
+      "margin": 8,
+      "siteW": 1,
+      "rowH": 4
+    }
+  },
+  {
+    "id": "ex-routing-100",
+    "order": 7,
+    "stage": "routing",
+    "type": "routing-overflow",
+    "title": {
+      "vi": "7. Định tuyến 100% Net với Overflow = 0",
+      "en": "7. Route 100% of Nets with Overflow = 0"
+    },
+    "prompt": {
+      "vi": "Trên bản đồ nút cổ chai 10×8 (hard-bottleneck), chạy tham lam mặc định gây tắc ở khe x = 4. Hãy cấu hình A*/BFS, chi phí via/wrong-way và số vòng rip-up để định tuyến đủ 100% net với Overflow = 0 và không có lỗi short.",
+      "en": "On the 10×8 hard-bottleneck grid, single-pass greedy routing congests the gap at x = 4. Configure A*/BFS, via/wrong-way penalties, and rip-up rounds to achieve 100% routed nets with GCell Overflow = 0 and 0 shorts."
+    },
+    "hint": {
+      "vi": "Tăng số vòng rip-up (≥ 3) hoặc thử thứ tự short-first để net ngắn bên trong khe được ưu tiên đi trước.",
+      "en": "Enable rip-up iterations (≥ 3) or pick short-first ordering so constrained inner pins route first."
+    },
+    "params": {
+      "presetId": "hard-bottleneck",
+      "seed": 11
+    }
+  },
+  {
+    "id": "ex-net-order",
+    "order": 8,
+    "stage": "routing",
+    "type": "net-order",
+    "title": {
+      "vi": "8. Chọn Thứ tự Net để hết Overflow trong 1 lượt",
+      "en": "8. Pick Net Ordering for 1-Pass Overflow = 0"
+    },
+    "prompt": {
+      "vi": "Không dùng rip-up lặp lại (ripUpIterations cố định = 0): hãy chọn chiến lược thứ tự net và chi phí phù hợp trên bản đồ hard-bottleneck sao cho cả 5 net nối thành công ngay lượt đầu với Overflow = 0.",
+      "en": "With rip-up locked to 0 iterations (single pass only), choose a net ordering strategy and cost weights on the hard-bottleneck grid so all 5 nets complete with Overflow = 0 on the very first pass."
+    },
+    "hint": {
+      "vi": "Khi net dài n_flex chạy trước, nó chiếm khe (4,2,L1) của n_locked. Thử ưu tiên net ngắn (short-first) để nhường khe hẹp cho n_locked.",
+      "en": "When the long flex net runs first, it steals the (4,2,L1) slot from n_locked. Try short-first ordering so the short constrained net routes first."
+    },
+    "params": {
+      "presetId": "hard-bottleneck",
+      "seed": 11,
+      "maxIterations": 1
+    }
+  },
+  {
+    "id": "ex-drc-cleanup",
+    "order": 9,
+    "stage": "routing",
+    "type": "drc-fix",
+    "title": {
+      "vi": "9. Sửa vi phạm DRC (Short & Spacing)",
+      "en": "9. Fix DRC Short & Spacing Violations"
+    },
+    "prompt": {
+      "vi": "Hai dây bus_a và bus_b đang cùng chạy song song trên M1 với khoảng cách 1 ô (< minSpacing = 2) hoặc đè chéo gây lỗi DRC. Hãy đổi lớp cho bus_b lên M3 hoặc dời đường đi ra xa hơn để giữ kết nối 100% mà DRC báo sạch (0 short, 0 spacing).",
+      "en": "Nets bus_a and bus_b run side-by-side on M1 at distance 1 (< minSpacing = 2) or overlap, triggering DRC errors. Move bus_b onto M3 or detour farther apart until both nets remain routed with 0 shorts and 0 spacing violations."
+    },
+    "hint": {
+      "vi": "Khoảng cách tối thiểu chỉ kiểm tra các dây nằm trên CÙNG một lớp kim loại. Đổi bus_b qua M3 (hoặc tách y ≥ 2 đơn vị trên M1) sẽ giải quyết vi phạm.",
+      "en": "Minimum spacing only constrains wires on the SAME metal layer. Promoting bus_b to M3 (or spacing rows by Δy ≥ 2) clears the DRC check."
+    },
+    "params": {
+      "width": 6,
+      "height": 5,
+      "layers": 4,
+      "minSpacing": 2
+    }
+  },
+  {
+    "id": "ex-timing-loop",
+    "order": 10,
+    "stage": "signoff",
+    "type": "flow-loop",
+    "title": {
+      "vi": "10. Đóng vòng lặp Timing (Wirelength → Setup Slack ≥ 0)",
+      "en": "10. Close Timing Loop (Wirelength → Setup Slack ≥ 0)"
+    },
+    "prompt": {
+      "vi": "Đường critical path khởi đầu dài 1250 µm khiến Setup Slack bị âm ở chu kỳ clock tối đa 10.5 ns (T_logic = 6.8 ns, T_setup = 0.6 ns). Hãy tối ưu chiều dài dây nối L để đạt Setup Slack ≥ 0 mà không kéo chu kỳ clock vượt quá 10.5 ns.",
+      "en": "A 1250 µm critical interconnect violates Setup Slack under max T_clk ≤ 10.5 ns (T_logic = 6.8 ns, T_setup = 0.6 ns). Reduce wire length L until Setup Slack ≥ 0 without relaxing T_clk past 10.5 ns."
+    },
+    "hint": {
+      "vi": "Với T_clk = 10.0 ns, chiều dài dây tối đa đạt slack ≥ 0 là 880 µm (hoặc ≤ 1080 µm nếu T_clk = 10.5 ns).",
+      "en": "At T_clk = 10.0 ns, maximum clean wire length is 880 µm (or ≤ 1080 µm at T_clk = 10.5 ns)."
+    },
+    "params": {
+      "initialWireLengthUm": 1250,
+      "maxClockPeriodNs": 10.5,
+      "defaultClockPeriodNs": 10.0,
+      "logicDelayNs": 6.8,
+      "setupTimeNs": 0.6
+    }
+  }
+]

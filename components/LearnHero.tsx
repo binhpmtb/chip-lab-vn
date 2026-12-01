@@ -79,8 +79,8 @@ export default function LearnHero({
           <div className="hero-details">
             <p>
               {t(
-                "Viết Verilog, mô phỏng và tổng hợp ngay trong trình duyệt. 17 bài học, 20 bài thực hành.",
-                "Write Verilog, simulate and synthesize in your browser. 17 lessons, 20 exercises.",
+                `Viết Verilog, mô phỏng và tổng hợp ngay trong trình duyệt. ${lessons.length} bài học, ${exerciseCount} bài thực hành.`,
+                `Write Verilog, simulate and synthesize in your browser. ${lessons.length} lessons, ${exerciseCount} exercises.`,
               )}
             </p>
             <div className="hero-meta">

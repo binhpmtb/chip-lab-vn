@@ -17,7 +17,7 @@ import {
   PHYSICAL_PROGRESS_KEY,
   gradeFloorplan,
   readPhysicalProgress,
-  serializePhysicalProgress,
+  savePhysicalProgress,
 } from "@/lib/physical/grade";
 import {
   decodeFloorplanState,
@@ -309,12 +309,7 @@ export default function FloorplanLab({ lang }: { lang: Lang }) {
     setCompletedChallenges((prev) => {
       if (prev.includes("floorplan")) return prev;
       const next = [...prev, "floorplan"];
-      try {
-        localStorage.setItem(
-          PHYSICAL_PROGRESS_KEY,
-          serializePhysicalProgress(next),
-        );
-      } catch {}
+      savePhysicalProgress(next);
       return next;
     });
   }, [hydrated, gradeResult.passed]);

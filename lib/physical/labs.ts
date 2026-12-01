@@ -121,22 +121,24 @@ export const PHYSICAL_LABS: ReadonlyArray<PhysicalLabSpec> = [
     id: "placement",
     index: "PD-02",
     title: {
-      vi: "Placement & Mật độ Cell",
-      en: "Placement & Cell Density",
+      vi: "Placement & Tối ưu HPWL",
+      en: "Placement & HPWL Optimization",
     },
     shortTitle: { vi: "Placement", en: "Placement" },
     summary: {
-      vi: "Khung lab tương tác minh họa sắp đặt standard cell theo hàng và đánh giá điểm nóng mật độ.",
-      en: "Interactive lab shell illustrating standard-cell row placement and density hotspots.",
+      vi: "Thử nghiệm đặt cell ngẫu nhiên, Force-Directed và Simulated Annealing, tua lịch sử tối ưu, hợp lệ hóa về hàng/site, xem bản đồ mật độ và xuất sang Routing Lab.",
+      en: "Experiment with random, Force-Directed, and Simulated Annealing placement, scrub iteration history, legalize onto rows/sites, inspect density hotspots, and export to Routing Lab.",
     },
     realFlowDiff: {
       vi: [
-        "Flow thật tối ưu giải tích (RePlAce) kết hợp hợp lệ hóa vị trí (DPO) và chèn buffer sửa timing theo file thư viện Liberty (.lib).",
-        "Phiên bản giáo dục dùng kích thước mẫu nhỏ và chưa gắn phân tích Static Timing Analysis (STA) thật.",
+        "Flow công nghiệp dùng analytical placer quy mô hàng triệu cell (như RePlAce/DREAMPlace) tối ưu mật độ trơn và dây nối thay vì bài toán mẫu vài chục cell ở đây.",
+        "Công cụ thật gắn Static Timing Analysis (STA) đọc thư viện Liberty (.lib) và mô hình trễ dây RC để tăng trọng số cho đường critical path thay vì chỉ dùng HPWL dài nhất làm proxy.",
+        "Sau hợp lệ hóa, bước Detailed Placement còn hoán đổi cục bộ trong hàng, chèn buffer sửa timing và cân bằng tắc nghẽn theo dự báo global routing.",
       ],
       en: [
-        "Real flows combine analytical global placement (e.g. RePlAce), legalization, and Liberty (.lib) timing-driven buffer insertion.",
-        "This educational view uses a compact sample netlist without full Liberty-backed STA.",
+        "Industrial flows run analytical placers (such as RePlAce or DREAMPlace) across millions of cells rather than the compact sample circuits shown here.",
+        "Production placers couple with Liberty-backed (.lib) Static Timing Analysis and wire RC delay models to weight timing-critical nets rather than using raw HPWL length as a proxy.",
+        "After legalization, detailed placement performs local cell swaps, buffer insertion, and congestion-aware spreading guided by global routing estimates.",
       ],
     },
   },
@@ -149,17 +151,19 @@ export const PHYSICAL_LABS: ReadonlyArray<PhysicalLabSpec> = [
     },
     shortTitle: { vi: "Routing", en: "Routing" },
     summary: {
-      vi: "Khung lab tương tác minh họa phân bổ rãnh dây ngang/dọc, via chuyển lớp và tắc nghẽn.",
-      en: "Interactive lab shell illustrating horizontal/vertical tracks, layer vias, and congestion.",
+      vi: "Chạy thử Lee BFS, A* và vòng lặp rip-up & reroute trên lưới kim loại 4 lớp, đọc bản đồ congestion GCell, kiểm tra DRC và tự đi dây bằng tay.",
+      en: "Experiment with Lee BFS, A*, and rip-up & reroute loops on a 4-layer metal grid, inspect GCell congestion maps, check DRC spacing, and route nets manually.",
     },
     realFlowDiff: {
       vi: [
-        "Flow thật chạy Global + Detailed Routing (ví dụ TritonRoute) trên hàng triệu rãnh metal, xử lý crosstalk, antenna và luật DRC của PDK.",
-        "Phiên bản giáo dục chỉ trực quan hóa khái niệm lớp dây và rãnh trống ở mức trừu tượng.",
+        "Công cụ công nghiệp (như TritonRoute / CUGR) chia hàng triệu net thành Global Routing theo ô GCell và Detailed Routing theo từng rãnh track/via chính xác theo LEF/DEF.",
+        "Quy trình thật phải kiểm tra hàng trăm luật DRC của PDK (end-of-line spacing, via enclosure, antenna effect, crosstalk coupling) và trích xuất ký sinh RC để chạy Signoff STA.",
+        "Phiên bản giáo dục dùng lưới nhỏ 4 lớp và chi phí tùy chỉnh để bạn thấy trực tiếp cơ chế né vật cản, ưu tiên hướng ngang/dọc và gỡ tắc nghẽn bằng rip-up.",
       ],
       en: [
-        "Production routers run Global + Detailed Routing (e.g. TritonRoute) across millions of tracks with PDK DRC, crosstalk, and antenna rules.",
-        "This educational shell visualizes track capacity and layer transitions at a conceptual level.",
+        "Industrial routers (such as TritonRoute / CUGR) split millions of nets across GCell Global Routing and LEF/DEF-exact Detailed Routing on nanometer track pitches.",
+        "Production flows also enforce hundreds of PDK DRC rules (end-of-line spacing, via enclosure, antenna rules, crosstalk) and feed RC parasitics into signoff STA.",
+        "This educational simulation uses a compact 4-layer grid with tunable costs so you can observe obstacle avoidance, preferred track directions, and rip-up congestion relief firsthand.",
       ],
     },
   },
