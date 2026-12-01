@@ -268,7 +268,7 @@ export default function FloorplanCanvas({
     <figure className="pd-canvas-box">
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        role="img"
+        role="group"
         aria-label={ariaLabel}
         className="pd-floorplan-svg"
       >

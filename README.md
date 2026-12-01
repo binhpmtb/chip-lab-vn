@@ -1,6 +1,6 @@
 # ChipLab
 
-A bilingual Vietnamese/English digital IC learning application. Read 17 lessons, work through 20 exercises, simulate SystemVerilog with Icarus WASM and synthesize RTL with Yosys WASM. All HDL processing runs on the learner's device in disposable Web Workers.
+A bilingual Vietnamese/English digital IC learning application. Read 23 lessons (digital logic + Physical Design), work through 20 exercises, simulate SystemVerilog with Icarus WASM, synthesize RTL with Yosys WASM, and explore interactive Floorplan, Placement, and Routing labs. All HDL and PD processing runs on the learner's device in disposable Web Workers or in-browser TypeScript engines.
 
 ## Run locally
 
@@ -23,7 +23,14 @@ npm test
 npm run build
 ```
 
-Tests check grading markers and errors, malformed saved progress, VCD parsing, actual Icarus simulation, Yosys synthesis, all 20 exercise solutions and incomplete starters, and six complete examples.
+To run end-to-end Playwright and Axe accessibility checks (installs/uses headless Chromium; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if using a custom browser binary):
+
+```sh
+npx playwright install chromium   # once on a fresh local machine
+npm run test:e2e
+```
+
+Tests check grading markers and errors, malformed saved progress, VCD parsing, actual Icarus simulation, Yosys synthesis, all 20 exercise solutions and incomplete starters, six complete examples, physical design algorithms (`floorplan`, `hpwl`, `legalize`, `placeForce`, `placeAnneal`, `router`, `grade`), Axe accessibility rules, keyboard interactions, and end-to-end lab flows.
 
 ## Deploy
 

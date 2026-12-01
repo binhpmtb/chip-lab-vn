@@ -63,9 +63,11 @@ function meanDisplacement(
 export default function PlacementLab({
   lang,
   initialPreset = "standalone",
+  embedded = false,
 }: {
   lang: Lang;
   initialPreset?: PlacementPresetId;
+  embedded?: boolean;
 }) {
   const t = (vi: string, en: string) => (lang === "vi" ? vi : en);
   const preset = PLACEMENT_PRESETS[initialPreset] ?? PLACEMENT_PRESETS.standalone;
@@ -436,6 +438,7 @@ export default function PlacementLab({
       index={spec.index}
       title={spec.title[lang]}
       summary={spec.summary[lang]}
+      embedded={embedded}
       controls={
         <div className="pd-fp-controls">
           {initialPreset !== "standalone" && (

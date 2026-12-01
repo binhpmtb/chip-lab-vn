@@ -233,8 +233,13 @@ export default function RoutingCanvas({
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         className="pd-routing-svg"
-        role="img"
-        tabIndex={manualMode ? 0 : -1}
+        role={manualMode ? "application" : "img"}
+        aria-roledescription={
+          manualMode
+            ? t("Lưới định tuyến tương tác", "Interactive routing grid")
+            : undefined
+        }
+        tabIndex={manualMode ? 0 : undefined}
         onKeyDown={handleKeyDown}
         aria-label={t(
           `Lưới định tuyến ${grid.width} nhân ${grid.height}, ${grid.layers} lớp kim loại`,

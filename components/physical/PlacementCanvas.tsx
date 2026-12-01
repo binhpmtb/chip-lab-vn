@@ -125,7 +125,7 @@ export default function PlacementCanvas({
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         className="pd-placement-svg"
-        role="img"
+        role="group"
         aria-label={t(
           `Bản vẽ placement cho ${design.cells.length} cell và ${design.nets.length} net`,
           `Placement canvas for ${design.cells.length} cells and ${design.nets.length} nets`,
@@ -240,7 +240,6 @@ export default function PlacementCanvas({
                       ? "pd-pl-net is-long"
                       : "pd-pl-net"
                 }
-                onClick={() => onSelectNet(box.netId)}
               >
                 {box.pinPoints.slice(1).map((pt, pIdx) => (
                   <line

@@ -25,7 +25,7 @@ export default function AppHeader({
         <a
           className="brand"
           href="#/learn"
-          aria-label={t("Trang chủ", "Home") + " B CH\\P"}
+          aria-label={t("B CH\\P · FET · SGU — Trang chủ", "B CH\\P · FET · SGU — Home")}
         >
           <img
             src="/fet-logo.png"

@@ -970,7 +970,7 @@ a:focus-visible .pd-svg-node.is-lab rect {
   text-anchor: middle;
 }
 .pd-svg-node.is-intro text {
-  opacity: 0.65;
+  opacity: 0.85;
 }
 .pd-stage-grid {
   display: grid;
@@ -991,7 +991,7 @@ a:focus-visible .pd-svg-node.is-lab rect {
 .pd-stage-card.is-intro {
   background: var(--paper);
   border-style: dashed;
-  color: rgba(18, 58, 85, 0.72);
+  color: var(--navy);
 }
 .pd-stage-card-head {
   display: flex;
@@ -1016,7 +1016,6 @@ a:focus-visible .pd-svg-node.is-lab rect {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--navy);
-  opacity: 0.8;
 }
 .pd-stage-card p {
   margin: 0;
@@ -1044,7 +1043,12 @@ a:focus-visible .pd-svg-node.is-lab rect {
 /* LabShell */
 .pd-lab-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+  min-width: 0;
+}
+.pd-lab-shell > * {
+  min-width: 0;
 }
 .pd-shell-top {
   display: flex;
@@ -1052,12 +1056,15 @@ a:focus-visible .pd-svg-node.is-lab rect {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px 24px;
+  min-width: 0;
 }
 .pd-shell-heading {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
-.pd-shell-heading h1 {
+.pd-shell-heading h1,
+.pd-shell-heading h3 {
   margin: 0;
 }
 .pd-shell-meta-row {
@@ -1096,7 +1103,9 @@ a:focus-visible .pd-svg-node.is-lab rect {
 }
 .pd-shell-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
 }
 .pd-shell-panel {
   border: var(--rule);
@@ -1207,7 +1216,9 @@ a:focus-visible .pd-svg-node.is-lab rect {
 /* FloorplanLab & FloorplanCanvas */
 .pd-fp-controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
 }
 .pd-control-group {
   display: grid;
@@ -1489,7 +1500,9 @@ a:focus-visible .pd-svg-node.is-lab rect {
 }
 .pd-metrics-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
 }
 .pd-challenge-box {
   display: grid;
@@ -1876,14 +1889,16 @@ a:focus-visible .pd-svg-node.is-lab rect {
 .pd-embedded-lab .pd-back-link {
   display: none;
 }
-.pd-embedded-lab .pd-shell-heading h1 {
+.pd-embedded-lab .pd-shell-heading h1,
+.pd-embedded-lab .pd-shell-heading h3 {
   font-size: 20px;
 }
 .pd-embedded-lab .pd-shell-grid {
   grid-template-columns: minmax(0, 1fr);
 }
 .pd-embedded-lab h2,
-.pd-embedded-lab h3 {
+.pd-embedded-lab h3,
+.pd-embedded-lab h4 {
   border-top: 0;
   padding-top: 0;
   margin-top: 0;
@@ -1963,11 +1978,19 @@ a:focus-visible .pd-svg-node.is-lab rect {
   stroke: var(--ink);
   stroke-width: 2.4;
 }
+.pd-pl-cell:focus-visible {
+  outline: none;
+}
+.pd-pl-cell:focus-visible rect {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
 .pd-pl-net line {
   stroke: var(--navy);
   stroke-width: 0.9;
   stroke-opacity: 0.32;
-  cursor: pointer;
 }
 .pd-pl-net.is-long line {
   stroke: #d95f02;
@@ -2188,506 +2211,3 @@ a:focus-visible .pd-svg-node.is-lab rect {
     min-height: 120px;
   }
 }
-
-/* Sidebar & Workspace Physical Progress */
-.sidebar-physical-progress {
-  margin-top: 10px;
-  padding: 10px;
-  border-top: var(--rule);
-  background: var(--paper);
-}
-.sidebar-physical-progress a {
-  display: grid;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--navy);
-  text-decoration: none;
-}
-.sidebar-physical-progress progress,
-.pd-progress-meta progress,
-.pd-subnav-progress progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--navy);
-}
-.pd-subnav-progress {
-  margin-left: auto;
-  display: inline-grid;
-  gap: 3px;
-  min-width: 140px;
-  padding: 6px 10px;
-  border: var(--rule);
-  background: var(--white);
-  color: var(--navy);
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 700;
-}
-.pd-progress-card {
-  display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-progress-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.pd-progress-meta {
-  display: grid;
-  gap: 6px;
-  min-width: min(320px, 100%);
-  flex: 1;
-  font-size: 14px;
-  color: var(--ink);
-}
-.pd-progress-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pd-progress-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 12px;
-}
-.pd-storage-error {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid #b84b00;
-  background: #fff7ef;
-  color: #9c3b00;
-  font-size: 13px;
-  font-weight: 700;
-}
-.pd-import-box {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: var(--rule);
-  background: var(--paper);
-}
-.pd-import-box textarea {
-  width: 100%;
-  padding: 8px 10px;
-  border: var(--rule);
-  background: var(--white);
-  color: var(--ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-}
-
-/* Interactive FlowDiagram */
-.pd-flow-diagram {
-  display: grid;
-  gap: 14px;
-}
-.pd-fd-node {
-  cursor: pointer;
-}
-.pd-fd-node:focus-visible rect {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
-.pd-fd-node.is-selected rect {
-  fill: #e7f0d3;
-  stroke: var(--ink);
-  stroke-width: 2.8;
-}
-.pd-fd-node.is-done rect {
-  stroke-width: 2.2;
-}
-.pd-fd-feedback-line {
-  stroke: #b84b00;
-  stroke-width: 1.8;
-  stroke-dasharray: 5 3;
-}
-.pd-fd-feedback-label {
-  fill: #9c3b00;
-  font: 700 11px var(--font);
-  text-anchor: middle;
-}
-.pd-fd-detail {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-fd-detail-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.pd-fd-detail-head h3 {
-  margin: 2px 0 0;
-  font-size: 18px;
-}
-.pd-fd-done-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: var(--rule);
-  background: #edf5d9;
-  color: var(--navy);
-  font-size: 12px;
-  font-weight: 700;
-}
-.pd-fd-io-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-.pd-fd-io-box {
-  padding: 10px 12px;
-  border: var(--rule);
-  background: var(--paper);
-  font-size: 13px;
-}
-.pd-fd-io-box ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
-}
-.pd-fd-feedback-note {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border-left: 3px solid #b84b00;
-  background: #fff7ef;
-  font-size: 13px;
-  color: var(--ink);
-}
-.pd-fd-feedback-note svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pd-fd-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pd-fd-link-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 12px;
-  text-decoration: none;
-  font-size: 13px;
-}
-
-/* FlowLoopLab */
-.pd-flow-loop {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-loop-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-}
-.pd-loop-header h3 {
-  margin: 4px 0 0;
-  font-size: 18px;
-}
-.pd-loop-formula {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border: var(--rule);
-  background: var(--paper);
-  font-size: 12px;
-}
-.pd-loop-formula code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--navy);
-  font-size: 12px;
-}
-.pd-loop-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-}
-.pd-loop-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: var(--rule);
-  background: var(--paper);
-}
-.pd-loop-svg-label {
-  fill: var(--ink);
-  font: 700 12px var(--font);
-}
-.pd-loop-bar-logic {
-  fill: #dbe8f1;
-  stroke: var(--navy);
-  stroke-width: 1.4;
-}
-.pd-loop-bar-wire.is-pass {
-  fill: #cbe39c;
-  stroke: var(--navy);
-  stroke-width: 1.4;
-}
-.pd-loop-bar-wire.is-fail {
-  fill: #ffd7ba;
-  stroke: #b84b00;
-  stroke-width: 1.6;
-}
-.pd-loop-bar-inner {
-  fill: var(--ink);
-  font: 700 11px var(--font);
-}
-.pd-loop-req-line {
-  stroke: #b84b00;
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-.pd-loop-req-text {
-  fill: #9c3b00;
-  font: 700 11px var(--font);
-}
-.pd-loop-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-}
-.pd-loop-stats > div {
-  padding: 8px 10px;
-  border: var(--rule);
-  background: var(--paper);
-  display: grid;
-  gap: 2px;
-}
-.pd-loop-stats span {
-  font-size: 11px;
-  color: var(--navy);
-}
-.pd-loop-stats strong {
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.is-pass {
-  color: #2f5e0c;
-}
-.is-fail {
-  color: #a34300;
-}
-
-/* Physical Curriculum Directory & Exercises */
-.pd-lessons-directory,
-.pd-exercises-section {
-  display: grid;
-  gap: 14px;
-}
-.pd-ex-head h2 {
-  margin: 4px 0 4px;
-}
-.pd-lessons-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-.pd-lesson-tile {
-  display: grid;
-  gap: 4px;
-  min-height: 44px;
-  padding: 12px;
-  border: var(--rule);
-  background: var(--white);
-  color: var(--ink);
-  text-decoration: none;
-}
-.pd-lesson-tile:hover {
-  background: var(--paper);
-  border-color: var(--ink);
-}
-.pd-lesson-tile-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--navy);
-  text-transform: uppercase;
-}
-.pd-ex-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-@media (min-width: 900px) {
-  .pd-ex-layout {
-    grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
-  }
-}
-.pd-ex-list {
-  display: grid;
-  gap: 6px;
-}
-.pd-ex-tab {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: var(--rule);
-  background: var(--white);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-.pd-ex-tab.is-active {
-  background: var(--navy);
-  color: var(--white);
-}
-.pd-ex-tab.is-done:not(.is-active) {
-  background: #edf5d9;
-}
-.pd-ex-status-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  border: 1px solid currentColor;
-  font-size: 11px;
-  flex-shrink: 0;
-}
-.pd-ex-workspace {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-ex-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.pd-ex-title-row h3 {
-  margin: 0;
-}
-.pd-ex-prompt {
-  margin: 0;
-  font-size: 14px;
-}
-.pd-ex-body {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: var(--rule);
-  background: var(--paper);
-}
-.pd-ex-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-}
-.pd-ex-macro-rows {
-  display: grid;
-  gap: 8px;
-}
-.pd-ex-macro-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-.pd-ex-macro-row strong {
-  min-width: 140px;
-  font-size: 13px;
-}
-.pd-ex-macro-row .pd-mini-field {
-  width: 90px;
-}
-.pd-ex-mini-svg {
-  display: block;
-  width: 100%;
-  max-width: 360px;
-  height: auto;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-ex-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pd-ex-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 14px;
-}
-
-/* RealRunReportPanel */
-.pd-real-run-panel {
-  display: grid;
-  gap: 12px;
-}
-.pd-checklist-card {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: var(--rule);
-  background: var(--white);
-}
-.pd-checklist {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 6px;
-}
-.pd-checklist-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: var(--rule);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-.pd-checklist-btn[aria-pressed="true"] {
-  background: #edf5d9;
-}
-.pd-checklist-btn svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-

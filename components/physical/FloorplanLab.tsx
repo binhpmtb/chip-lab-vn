@@ -17,7 +17,7 @@ import {
   PHYSICAL_PROGRESS_KEY,
   gradeFloorplan,
   readPhysicalProgress,
-  savePhysicalProgress,
+  serializePhysicalProgress,
 } from "@/lib/physical/grade";
 import {
   decodeFloorplanState,
@@ -57,7 +57,13 @@ function clampNumber(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
-export default function FloorplanLab({ lang }: { lang: Lang }) {
+export default function FloorplanLab({
+  lang,
+  embedded = false,
+}: {
+  lang: Lang;
+  embedded?: boolean;
+}) {
   const t = (vi: string, en: string) => (lang === "vi" ? vi : en);
 
   const [source, setSource] = useState<DesignSource>("generated");
@@ -309,7 +315,12 @@ export default function FloorplanLab({ lang }: { lang: Lang }) {
     setCompletedChallenges((prev) => {
       if (prev.includes("floorplan")) return prev;
       const next = [...prev, "floorplan"];
-      savePhysicalProgress(next);
+      try {
+        localStorage.setItem(
+          PHYSICAL_PROGRESS_KEY,
+          serializePhysicalProgress(next),
+        );
+      } catch {}
       return next;
     });
   }, [hydrated, gradeResult.passed]);
@@ -491,6 +502,7 @@ export default function FloorplanLab({ lang }: { lang: Lang }) {
       index={spec.index}
       title={spec.title[lang]}
       summary={spec.summary[lang]}
+      embedded={embedded}
       controls={
         <div className="pd-fp-controls">
           <div className="pd-control-group">

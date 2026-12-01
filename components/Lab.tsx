@@ -1,5 +1,12 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+} from "react";
 import dynamic from "next/dynamic";
 import Markdown from "react-markdown";
 import TimingDiagram from "./TimingDiagram";
@@ -37,14 +44,6 @@ import {
 } from "@/lib/navigation";
 
 import type { PlacementPresetId } from "@/lib/physical/placementLab";
-import physicalExerciseData from "@/content/physical-exercises.json";
-import {
-  PHYSICAL_PROGRESS_EVENT,
-  PHYSICAL_PROGRESS_KEY,
-  readPhysicalProgress,
-} from "@/lib/physical/grade";
-
-const TOTAL_PHYSICAL_ITEMS = physicalExerciseData.length + 2;
 
 function isUnmodifiedLeftClick(e: MouseEvent<HTMLAnchorElement>) {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -76,24 +75,6 @@ const EmbeddedPlacementLab = dynamic(
   {
     ssr: false,
     loading: () => <div className="pd-loading">Đang tải Placement Lab…</div>,
-  },
-);
-
-const EmbeddedFlowDiagram = dynamic(() => import("./physical/FlowDiagram"), {
-  ssr: false,
-  loading: () => <div className="pd-loading">Đang tải Flow Diagram…</div>,
-});
-
-const EmbeddedFlowLoopLab = dynamic(() => import("./physical/FlowLoopLab"), {
-  ssr: false,
-  loading: () => <div className="pd-loading">Đang tải Flow Loop Lab…</div>,
-});
-
-const EmbeddedRealRunReportPanel = dynamic(
-  () => import("./physical/RealRunReportPanel"),
-  {
-    ssr: false,
-    loading: () => <div className="pd-loading">Đang tải khung báo cáo…</div>,
   },
 );
 
@@ -158,7 +139,6 @@ export default function Lab() {
   const [selectedExample, setSelectedExample] = useState("");
   const [hint, setHint] = useState(0);
   const [progress, setProgress] = useState<string[]>([]);
-  const [physicalProgress, setPhysicalProgress] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [svg, setSvg] = useState("");
   const workerRef = useRef<Worker | null>(null);
@@ -312,32 +292,17 @@ export default function Lab() {
           ),
         );
       setProgress(readProgress(localStorage.getItem("chiplab-progress")));
-      setPhysicalProgress(
-        readPhysicalProgress(localStorage.getItem(PHYSICAL_PROGRESS_KEY)),
-      );
       const saved = localStorage.getItem("chiplab-design");
       if (saved !== null) setDesign(saved);
       const savedTb = localStorage.getItem("chiplab-tb");
       if (savedTb !== null) setTb(savedTb);
     } catch {}
 
-    const syncPhysical = () => {
-      try {
-        setPhysicalProgress(
-          readPhysicalProgress(localStorage.getItem(PHYSICAL_PROGRESS_KEY)),
-        );
-      } catch {}
-    };
-
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
-    window.addEventListener("storage", syncPhysical);
-    window.addEventListener(PHYSICAL_PROGRESS_EVENT, syncPhysical);
     setHydrated(true);
     return () => {
       window.removeEventListener("hashchange", syncFromHash);
-      window.removeEventListener("storage", syncPhysical);
-      window.removeEventListener(PHYSICAL_PROGRESS_EVENT, syncPhysical);
       workerRef.current?.terminate();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
@@ -634,19 +599,6 @@ export default function Lab() {
                       </a>
                     ))}
                   </nav>
-                  <div
-                    className="sidebar-physical-progress"
-                    data-testid="sidebar-physical-progress"
-                  >
-                    <a href="#/physical">
-                      <span>Physical: {physicalProgress.length}/{TOTAL_PHYSICAL_ITEMS}</span>
-                      <progress
-                        aria-label={t("Tiến độ Physical Design", "Physical Design progress")}
-                        max={TOTAL_PHYSICAL_ITEMS}
-                        value={Math.min(physicalProgress.length, TOTAL_PHYSICAL_ITEMS)}
-                      />
-                    </a>
-                  </div>
                 </details>
                 <section className="lesson-panel panel">
                   {view === "exercises" ? (
@@ -721,57 +673,8 @@ export default function Lab() {
                       <article className="lesson-content">
                         <h2>{lesson.title[lang]}</h2>
                         {lesson.body[lang]
-                          .split(
-                            /(\[\[lab:(?:floorplan|flow-diagram|flow-loop|real-report|placement(?::[a-z0-9-]+)?)\]\])/g,
-                          )
+                          .split(/(\[\[lab:(?:floorplan|placement(?::[a-z0-9-]+)?)\]\])/g)
                           .map((part, partIdx) => {
-                            if (part === "[[lab:flow-diagram]]") {
-                              return (
-                                <div
-                                  key={`${lesson.id}-fd-${partIdx}`}
-                                  className="pd-embedded-lab"
-                                  data-testid="embedded-flow-diagram"
-                                >
-                                  <div className="pd-embedded-bar">
-                                    <span>
-                                      {t(
-                                        "Sơ đồ Physical Flow tương tác",
-                                        "Interactive Physical Flow Diagram",
-                                      )}
-                                    </span>
-                                    <a href="#/physical">
-                                      {t("Mở trang Physical", "Open Physical hub")}
-                                    </a>
-                                  </div>
-                                  <EmbeddedFlowDiagram
-                                    lang={lang}
-                                    completedIds={physicalProgress}
-                                  />
-                                </div>
-                              );
-                            }
-                            if (part === "[[lab:flow-loop]]") {
-                              return (
-                                <div
-                                  key={`${lesson.id}-fl-${partIdx}`}
-                                  className="pd-embedded-lab"
-                                  data-testid="embedded-flow-loop"
-                                >
-                                  <EmbeddedFlowLoopLab lang={lang} />
-                                </div>
-                              );
-                            }
-                            if (part === "[[lab:real-report]]") {
-                              return (
-                                <div
-                                  key={`${lesson.id}-rr-${partIdx}`}
-                                  className="pd-embedded-lab"
-                                  data-testid="embedded-real-report"
-                                >
-                                  <EmbeddedRealRunReportPanel lang={lang} />
-                                </div>
-                              );
-                            }
                             if (part === "[[lab:floorplan]]") {
                               return (
                                 <div
@@ -790,7 +693,7 @@ export default function Lab() {
                                       {t("Mở trang riêng", "Open full view")}
                                     </a>
                                   </div>
-                                  <EmbeddedFloorplanLab lang={lang} />
+                                  <EmbeddedFloorplanLab lang={lang} embedded />
                                 </div>
                               );
                             }
@@ -818,6 +721,7 @@ export default function Lab() {
                                     key={`${lesson.id}-${presetId}`}
                                     lang={lang}
                                     initialPreset={presetId}
+                                    embedded
                                   />
                                 </div>
                               );
@@ -1013,9 +917,26 @@ export default function Lab() {
 
                 <section className="workbench panel">
                   <div className="editor-toolbar">
-                    <div className="tabs">
+                    <div
+                      className="tabs"
+                      role="tablist"
+                      aria-label={t("Tệp mã nguồn", "Source files")}
+                      onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                        if (view === "exercises") return;
+                        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          const next = editorTab === "design" ? "tb" : "design";
+                          setEditorTab(next);
+                          document.getElementById(`editor-tab-${next}`)?.focus();
+                        }
+                      }}
+                    >
                       <button
+                        id="editor-tab-design"
                         type="button"
+                        role="tab"
+                        aria-selected={editorTab === "design"}
+                        aria-controls="editor-tabpanel"
                         className={editorTab === "design" ? "selected" : ""}
                         onClick={() => setEditorTab("design")}
                       >
@@ -1023,7 +944,11 @@ export default function Lab() {
                       </button>
                       {view !== "exercises" && (
                         <button
+                          id="editor-tab-tb"
                           type="button"
+                          role="tab"
+                          aria-selected={editorTab === "tb"}
+                          aria-controls="editor-tabpanel"
                           className={editorTab === "tb" ? "selected" : ""}
                           onClick={() => setEditorTab("tb")}
                         >
@@ -1070,7 +995,12 @@ export default function Lab() {
                       </button>
                     </div>
                   </div>
-                  <div ref={editorContainer}>
+                  <div
+                    ref={editorContainer}
+                    id="editor-tabpanel"
+                    role="tabpanel"
+                    aria-labelledby={`editor-tab-${editorTab}`}
+                  >
                     {showEditor ? (
                       <Editor
                         value={editorTab === "design" ? activeDesign : tb}
@@ -1147,9 +1077,33 @@ export default function Lab() {
                       )}
                     </div>
                   </div>
-                  <div className="result-tabs tabs">
+                  <div
+                    className="result-tabs tabs"
+                    role="tablist"
+                    aria-label={t("Kết quả mô phỏng", "Simulation results")}
+                    onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                      const order = ["wave", "circuit", "netlist", "log"] as const;
+                      const idx = order.indexOf(resultTab as (typeof order)[number]);
+                      if (idx < 0) return;
+                      if (e.key === "ArrowRight") {
+                        e.preventDefault();
+                        const next = order[(idx + 1) % order.length];
+                        setResultTab(next);
+                        document.getElementById(`result-tab-${next}`)?.focus();
+                      } else if (e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        const next = order[(idx - 1 + order.length) % order.length];
+                        setResultTab(next);
+                        document.getElementById(`result-tab-${next}`)?.focus();
+                      }
+                    }}
+                  >
                     <button
+                      id="result-tab-wave"
                       type="button"
+                      role="tab"
+                      aria-selected={resultTab === "wave"}
+                      aria-controls="result-tabpanel"
                       title={t(
                         "Waveform: tín hiệu thay đổi theo thời gian",
                         "Waveform: signals over time",
@@ -1160,7 +1114,11 @@ export default function Lab() {
                       Waveform
                     </button>
                     <button
+                      id="result-tab-circuit"
                       type="button"
+                      role="tab"
+                      aria-selected={resultTab === "circuit"}
+                      aria-controls="result-tabpanel"
                       title={t(
                         "Sơ đồ các cell sau tổng hợp RTL",
                         "Logic cells after RTL synthesis",
@@ -1171,7 +1129,11 @@ export default function Lab() {
                       {t("Sơ đồ mạch", "Circuit")}
                     </button>
                     <button
+                      id="result-tab-netlist"
                       type="button"
+                      role="tab"
+                      aria-selected={resultTab === "netlist"}
+                      aria-controls="result-tabpanel"
                       title={t(
                         "Netlist: danh sách cell và kết nối",
                         "Netlist: cells and connections",
@@ -1182,7 +1144,11 @@ export default function Lab() {
                       Netlist
                     </button>
                     <button
+                      id="result-tab-log"
                       type="button"
+                      role="tab"
+                      aria-selected={resultTab === "log"}
+                      aria-controls="result-tabpanel"
                       title={t(
                         "Log: thông báo chi tiết của công cụ",
                         "Log: detailed engine messages",
@@ -1223,7 +1189,12 @@ export default function Lab() {
                       </p>
                     </div>
                   )}
-                  <div className="result-body">
+                  <div
+                    className="result-body"
+                    id="result-tabpanel"
+                    role="tabpanel"
+                    aria-labelledby={`result-tab-${resultTab}`}
+                  >
                     {resultTab === "wave" &&
                       (waveform ? (
                         <>

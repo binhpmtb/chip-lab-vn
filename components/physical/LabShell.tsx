@@ -9,6 +9,7 @@ export type LabShellProps = {
   index?: string;
   title: string;
   summary?: string;
+  embedded?: boolean;
   controls: ReactNode;
   metrics: ReactNode;
   children: ReactNode;
@@ -20,25 +21,30 @@ export default function LabShell({
   index,
   title,
   summary,
+  embedded = false,
   controls,
   metrics,
   children,
   realFlowDiff,
 }: LabShellProps) {
   const t = (vi: string, en: string) => (lang === "vi" ? vi : en);
+  const TitleTag = embedded ? "h3" : "h1";
+  const PanelTag = embedded ? "h4" : "h2";
 
   return (
     <div className="pd-lab-shell">
       <div className="pd-shell-top">
         <div className="pd-shell-heading">
           <div className="pd-shell-meta-row">
-            <a href="#/physical" className="pd-back-link">
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>{t("Tổng quan Physical Design", "Physical Design overview")}</span>
-            </a>
+            {!embedded && (
+              <a href="#/physical" className="pd-back-link">
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>{t("Tổng quan Physical Design", "Physical Design overview")}</span>
+              </a>
+            )}
             {index && <span className="pd-index-tag">{index}</span>}
           </div>
-          <h1>{title}</h1>
+          <TitleTag>{title}</TitleTag>
           {summary && <p className="pd-summary">{summary}</p>}
         </div>
 
@@ -59,7 +65,7 @@ export default function LabShell({
             className="pd-shell-panel pd-controls-panel"
             aria-label={t("Điều khiển mô phỏng", "Simulation controls")}
           >
-            <h2 className="pd-panel-heading">{t("Điều khiển", "Controls")}</h2>
+            <PanelTag className="pd-panel-heading">{t("Điều khiển", "Controls")}</PanelTag>
             {controls}
           </section>
 
@@ -67,7 +73,7 @@ export default function LabShell({
             className="pd-shell-panel pd-metrics-panel"
             aria-label={t("Bảng số liệu", "Metrics table")}
           >
-            <h2 className="pd-panel-heading">{t("Bảng số liệu", "Metrics")}</h2>
+            <PanelTag className="pd-panel-heading">{t("Bảng số liệu", "Metrics")}</PanelTag>
             {metrics}
           </section>
         </div>
@@ -76,7 +82,7 @@ export default function LabShell({
           className="pd-shell-panel pd-canvas-panel"
           aria-label={t("Vùng vẽ mô phỏng", "Simulation drawing canvas")}
         >
-          <h2 className="pd-panel-heading">{t("Vùng vẽ", "Drawing view")}</h2>
+          <PanelTag className="pd-panel-heading">{t("Vùng vẽ", "Drawing view")}</PanelTag>
           {children}
         </section>
       </div>

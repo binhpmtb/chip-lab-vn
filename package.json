@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write app components lib tests content docs *.json *.md",
     "format:check": "prettier --check app components lib tests content docs *.json *.md",
-    "test": "tsx --test tests/*.test.ts && node --test tests/vcd.test.mjs && node tests/engine-smoke.mjs && node tests/exercises.mjs"
+    "test": "tsx --test tests/*.test.ts && node --test tests/vcd.test.mjs && node tests/engine-smoke.mjs && node tests/exercises.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -24,13 +25,15 @@
     "lucide-react": "0.468.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prettier": "^3.6.2",
-    "tsx": "^4.20.6"
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
   }
 }
